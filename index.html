@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writer’s Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17233a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#e8ecf1; --panel:#f6f7f9; --ink:#17233a; --mute:#5d6b82; --line:#c9d1de;
+  --flame:#c23b22; --flame-ink:#fff; --c-char:#2f6f8f; --c-beast:#a8431f; --c-place:#4f7a4a; --c-lore:#7a5aa6;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d1524; --panel:#141f33; --ink:#e7e2d6; --mute:#8d9ab2; --line:#26344f;
+  --flame:#ff7a4d; --flame-ink:#1a0d08; --c-char:#6bb4d6; --c-beast:#f09060; --c-place:#8fc088; --c-lore:#b9a0e0;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+.app{max-width:900px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+header{padding:18px 18px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+header h1{margin:0;font:600 1.6rem/1.1 var(--serif);letter-spacing:.01em}
+#status{font-size:.85rem;color:var(--mute);min-height:1.2em}
+nav{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;color:var(--mute);font-weight:600}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--flame)}
+main{flex:1;padding:16px 18px 40px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--flame);color:var(--flame-ink);border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:6px 12px;min-height:36px;font-size:.9rem}
+input[type=text],input[type=search],select,textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{resize:vertical}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1px solid var(--line);background:transparent;border-radius:99px;padding:6px 14px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.entries{border-top:1px solid var(--line)}
+.entry{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-left:6px solid var(--spine,var(--line));padding:12px 12px 12px 14px}
+.entry b{font:600 1.1rem var(--serif)}
+.entry small{color:var(--mute);margin-left:8px}
+.entry p{margin:2px 0 0;color:var(--mute);font-size:.92rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{padding:28px 4px;color:var(--mute)}
+.t-Character{--spine:var(--c-char)} .t-Beast{--spine:var(--c-beast)} .t-Place{--spine:var(--c-place)} .t-Lore{--spine:var(--c-lore)}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:16px 18px 40px}
+.sheet .in{max-width:760px;margin:0 auto;display:grid;gap:12px}
+label{font-size:.9rem;color:var(--mute);display:block;margin-bottom:4px}
+.paper{font:1.15rem/1.75 var(--serif)}
+#title{font:600 1.5rem var(--serif)}
+#body{min-height:55vh;max-width:70ch}
+.meta{color:var(--mute);font-size:.9rem}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent;padding:0}
+.sw[aria-pressed=true]{border-color:var(--flame);box-shadow:0 0 0 2px var(--bg) inset}
+#cv{width:100%;height:auto;background:#fbfaf6;border:1px solid var(--line);border-radius:6px;touch-action:none;display:block}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.gallery figure{margin:0}
+.gallery img{width:100%;border:1px solid var(--line);border-radius:4px;display:block;background:#fbfaf6}
+.gallery figcaption{display:flex;gap:6px;margin-top:6px}
+.note{max-width:62ch;color:var(--mute)}
+h2{font:600 1.3rem var(--serif);margin:0 0 8px}
+@media (prefers-reduced-motion:no-preference){.entry,.btn,nav button{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h1>Writer’s Studio</h1><span id="status" role="status"></span></header>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="world" aria-selected="true">World</button>
+    <button role="tab" data-tab="write" aria-selected="false">Write</button>
+    <button role="tab" data-tab="draw" aria-selected="false">Draw</button>
+    <button role="tab" data-tab="voice" aria-selected="false">Voice</button>
+    <button role="tab" data-tab="coach" aria-selected="false">Coach</button>
+    <button role="tab" data-tab="backup" aria-selected="false">Backup</button>
+  </nav>
+  <main>
+    <section id="tab-world">
+      <div class="row"><input type="search" id="q" placeholder="Search your world" aria-label="Search your world" style="flex:1;min-width:160px"><button class="btn" id="newEntry">New entry</button></div>
+      <div class="chips" id="chips"></div>
+      <div class="entries" id="entries"></div>
+      <div class="row" style="margin-top:16px"><button class="btn ghost" id="toAI">Copy world for my AI coach</button></div>
+    </section>
+
+    <section id="tab-write" hidden>
+      <div class="row" style="margin-bottom:12px">
+        <select id="docSel" aria-label="Choose a piece" style="flex:1;min-width:160px"></select>
+        <button class="btn" id="newDoc">New piece</button>
+        <button class="btn ghost" id="delDoc">Delete</button>
+      </div>
+      <input type="text" id="title" placeholder="Title" aria-label="Title">
+      <textarea id="body" class="paper" placeholder="Start writing. Everything saves on this device as you type." aria-label="Writing area" style="margin-top:10px"></textarea>
+      <p class="meta" id="count"></p>
+    </section>
+
+    <section id="tab-draw" hidden>
+      <canvas id="cv" width="1200" height="800" aria-label="Drawing canvas"></canvas>
+      <div class="tools" id="tools">
+        <button class="sw" data-c="#17233a" style="background:#17233a" aria-label="Ink" aria-pressed="true"></button>
+        <button class="sw" data-c="#c23b22" style="background:#c23b22" aria-label="Flame red" aria-pressed="false"></button>
+        <button class="sw" data-c="#2f6f8f" style="background:#2f6f8f" aria-label="Sea blue" aria-pressed="false"></button>
+        <button class="sw" data-c="#4f7a4a" style="background:#4f7a4a" aria-label="Moss green" aria-pressed="false"></button>
+        <button class="sw" data-c="#d99a2b" style="background:#d99a2b" aria-label="Gold" aria-pressed="false"></button>
+        <button class="sw" data-c="#7a5aa6" style="background:#7a5aa6" aria-label="Violet" aria-pressed="false"></button>
+        <button class="btn ghost small" id="eraser" aria-pressed="false">Eraser</button>
+        <label style="display:flex;align-items:center;gap:8px;margin:0">Size <input type="range" id="size" min="1" max="40" value="6"></label>
+      </div>
+      <div class="row">
+        <button class="btn ghost small" id="undo">Undo</button>
+        <button class="btn ghost small" id="clear">Clear</button>
+        <button class="btn small" id="saveArt">Save drawing</button>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+
+    <section id="tab-voice" hidden>
+      <h2>Speak</h2>
+      <p id="topic" style="font:1.15rem/1.6 var(--serif);max-width:60ch">Tap New topic, then argue your side for two minutes.</p>
+      <div class="row"><button class="btn ghost" id="newTopic">New topic</button><button class="btn" id="recBtn">Start recording</button><span id="clock" class="meta"></span></div>
+      <audio id="player" controls hidden style="width:100%;margin-top:10px"></audio>
+      <button class="btn ghost small" id="dl" hidden style="margin-top:8px">Download recording</button>
+      <p class="note">Listen back and check: Did you open with a claim, not an apology? How many ums and likes? Did you answer the strongest counterargument? Was there a memorable closing line? Recordings stay in memory only and vanish when you close the page unless you download them.</p>
+      <h2 style="margin-top:26px">Sing</h2>
+      <p class="note">Hum or sing one steady note. The tuner shows the nearest note and how far off you are. It is approximate, and it works best in a quiet room.</p>
+      <div id="note" style="font:600 3rem var(--serif)">–</div>
+      <div style="position:relative;height:14px;background:var(--panel);border:1px solid var(--line);border-radius:7px;max-width:420px;margin:8px 0"><div style="position:absolute;left:50%;top:-4px;width:2px;height:20px;background:var(--ink)"></div><div id="needle" style="position:absolute;top:0;left:50%;width:14px;height:12px;margin-left:-7px;border-radius:6px;background:var(--flame)"></div></div>
+      <p id="tuneMsg" class="meta" style="min-height:1.5em"></p>
+      <button class="btn" id="tuneBtn">Start tuner</button>
+    </section>
+
+    <section id="tab-coach" hidden>
+      <div class="chips" id="coachMode">
+        <button class="chip" data-m="learn" aria-pressed="true">Learn</button>
+        <button class="chip" data-m="critique" aria-pressed="false">Critique my work</button>
+      </div>
+      <div id="learn">
+        <select id="lessonSel" aria-label="Lesson"></select>
+        <div id="lesson" style="margin-top:14px;max-width:68ch;font:1.08rem/1.7 var(--serif)"></div>
+      </div>
+      <div id="critique" hidden>
+        <select id="cKind" aria-label="Kind of work" style="max-width:200px"><option>Poem</option><option>Prose</option><option>Speech</option></select>
+        <textarea id="cText" rows="10" class="paper" style="margin-top:10px;font-size:1.05rem" placeholder="Paste or type your work. Expect no mercy."></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="cRun">Run strict check</button>
+          <button class="btn ghost" id="cAI">Copy critique request for AI</button>
+          <button class="btn ghost" id="cPick">Load from Write</button>
+        </div>
+        <div id="report" style="margin-top:14px;max-width:70ch"></div>
+      </div>
+      <div class="row" style="margin-top:22px"><button class="btn ghost small" id="coachPrompt">Copy coach instructions for AI</button></div>
+    </section>
+
+    <section id="tab-backup" hidden>
+      <h2>Keep your work safe</h2>
+      <p class="note">Your writing, world and drawings live only inside this browser on this tablet. Nothing is uploaded anywhere. Clearing the browser’s site data will erase them, so save a backup file regularly and copy it to a second place.</p>
+      <div class="row">
+        <button class="btn" id="export">Save backup file</button>
+        <button class="btn ghost" id="importBtn">Restore from backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="in">
+    <div class="row" style="justify-content:space-between">
+      <button class="btn ghost small" id="closeSheet">Done</button>
+      <button class="btn ghost small" id="delEntry">Delete entry</button>
+    </div>
+    <div><label for="eType">Kind</label><select id="eType"><option>Character</option><option>Beast</option><option>Place</option><option>Lore</option></select></div>
+    <div><label for="eName">Name</label><input type="text" id="eName"></div>
+    <div><label for="eNotes">Notes</label><textarea id="eNotes" rows="14" class="paper" style="font-size:1.05rem"></textarea></div>
+    <div><label for="eTags">Tags, separated by commas</label><input type="text" id="eTags"></div>
+  </div>
+</div>
+
+<div class="sheet" id="modal" hidden>
+  <div class="in">
+    <h2 id="mTitle">Your world, ready to paste</h2>
+    <p class="note" id="mNote">Paste this at the start of a chat with your AI coach so it knows your world.</p>
+    <textarea id="aiText" rows="16" readonly></textarea>
+    <div class="row"><button class="btn" id="copyAI">Copy</button><button class="btn ghost" id="closeModal">Close</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+var KEY="writers_studio_v1";
+var data={entries:[],docs:[],current:null};
+var TEMPLATES={
+  Character:"Looks:\nWants:\nFears:\nFlaw:\nHow they speak:\nSecret:\n",
+  Beast:"Habitat:\nDiet:\nLooks:\nAbilities:\nWeakness:\nIts place in myth:\n",
+  Place:"Region:\nWhat you see, hear, smell:\nWho lives here:\nHistory:\nDanger:\n",
+  Lore:"Rule or event:\nWho knows it:\nWhat it changes:\n"
+};
+var TYPES=["Character","Beast","Place","Lore"];
+var filter="All", editing=null, saveTimer=null, statusTimer=null;
+
+function status(t){var s=$("#status");s.textContent=t;clearTimeout(statusTimer);statusTimer=setTimeout(function(){s.textContent=""},1800)}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);data.entries=d.entries||[];data.docs=d.docs||[];data.current=d.current||null}}catch(e){status("Could not read saved data")}}
+function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(data));status("Saved")}catch(e){status("Could not save: storage full or blocked")}}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400)}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function download(href,name){var a=document.createElement("a");a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+/* Tabs */
+document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){
+  document.querySelectorAll("#tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
+  ["world","write","draw","voice","coach","backup"].forEach(function(t){$("#tab-"+t).hidden=(t!==b.dataset.tab)});
+  stopMic();
+  if(b.dataset.tab==="draw")renderGallery();
+})});
+
+/* World */
+function renderChips(){
+  var c=$("#chips");c.textContent="";
+  ["All"].concat(TYPES).forEach(function(t){
+    var b=el("button","chip",t);b.setAttribute("aria-pressed",filter===t);
+    b.onclick=function(){filter=t;renderChips();renderEntries()};c.appendChild(b)});
+}
+function renderEntries(){
+  var box=$("#entries"),q=$("#q").value.trim().toLowerCase();box.textContent="";
+  var list=data.entries.filter(function(e){
+    if(filter!=="All"&&e.type!==filter)return false;
+    if(!q)return true;
+    return (e.name+" "+e.notes+" "+(e.tags||"")).toLowerCase().indexOf(q)>-1;
+  }).sort(function(a,b){return b.updated-a.updated});
+  if(!list.length){box.appendChild(el("p","empty",data.entries.length?"Nothing matches. Try another word or kind.":"Your world is empty. Add your first character, beast, place or piece of lore."));return}
+  list.forEach(function(e){
+    var b=el("button","entry t-"+e.type);
+    var h=el("b",null,e.name||"Unnamed");b.appendChild(h);b.appendChild(el("small",null,e.type));
+    var preview=(e.notes||"").replace(/\n+/g," ").trim();
+    if(preview)b.appendChild(el("p",null,preview));
+    b.onclick=function(){openEntry(e.id)};box.appendChild(b);
+  });
+}
+$("#q").addEventListener("input",renderEntries);
+$("#newEntry").onclick=function(){
+  var t=filter==="All"?"Character":filter;
+  var e={id:uid(),type:t,name:"",notes:TEMPLATES[t],tags:"",updated:Date.now()};
+  data.entries.push(e);save();openEntry(e.id);
+};
+function findEntry(id){return data.entries.filter(function(e){return e.id===id})[0]}
+function openEntry(id){
+  var e=findEntry(id);if(!e)return;editing=e;
+  $("#eType").value=e.type;$("#eName").value=e.name;$("#eNotes").value=e.notes;$("#eTags").value=e.tags||"";
+  $("#sheet").hidden=false;$("#eName").focus();
+}
+function syncEntry(){
+  if(!editing)return;
+  editing.type=$("#eType").value;editing.name=$("#eName").value;editing.notes=$("#eNotes").value;editing.tags=$("#eTags").value;editing.updated=Date.now();save();
+}
+["#eType","#eName","#eNotes","#eTags"].forEach(function(s){$(s).addEventListener("input",syncEntry)});
+$("#closeSheet").onclick=function(){syncEntry();saveNow();$("#sheet").hidden=true;editing=null;renderEntries()};
+$("#delEntry").onclick=function(){
+  if(!editing||!confirm("Delete this entry for good?"))return;
+  data.entries=data.entries.filter(function(e){return e!==editing});editing=null;saveNow();$("#sheet").hidden=true;renderEntries();
+};
+$("#toAI").onclick=function(){
+  var out="WORLD BIBLE\n";
+  TYPES.forEach(function(t){
+    var items=data.entries.filter(function(e){return e.type===t});if(!items.length)return;
+    out+="\n== "+t+"s ==\n";
+    items.forEach(function(e){out+="\n"+(e.name||"Unnamed")+(e.tags?" ["+e.tags+"]":"")+"\n"+e.notes.trim()+"\n"});
+  });
+  if(!data.entries.length)out+="\n(No entries yet.)\n";
+  showModal("Your world, ready to paste","Paste this at the start of a chat with your AI coach so it knows your world.",out);
+};
+$("#copyAI").onclick=function(){
+  var t=$("#aiText");t.focus();t.select();
+  var done=function(){status("Copied")};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(done,function(){try{document.execCommand("copy");done()}catch(e){status("Select the text and copy it by hand")}})}
+  else{try{document.execCommand("copy");done()}catch(e){status("Select the text and copy it by hand")}}
+};
+$("#closeModal").onclick=function(){$("#modal").hidden=true};
+
+/* Write */
+function curDoc(){return data.docs.filter(function(d){return d.id===data.current})[0]}
+function renderDocs(){
+  if(!data.docs.length){var d={id:uid(),title:"",body:"",updated:Date.now()};data.docs.push(d);data.current=d.id}
+  if(!curDoc())data.current=data.docs[0].id;
+  var sel=$("#docSel");sel.textContent="";
+  data.docs.slice().sort(function(a,b){return b.updated-a.updated}).forEach(function(d){
+    var o=document.createElement("option");o.value=d.id;o.textContent=d.title||"Untitled";if(d.id===data.current)o.selected=true;sel.appendChild(o)});
+  var d=curDoc();$("#title").value=d.title;$("#body").value=d.body;count();
+}
+function count(){
+  var t=$("#body").value.trim(),n=t?t.split(/\s+/).length:0;
+  $("#count").textContent=n+(n===1?" word":" words");
+}
+$("#docSel").onchange=function(){data.current=this.value;renderDocs();save()};
+$("#newDoc").onclick=function(){var d={id:uid(),title:"",body:"",updated:Date.now()};data.docs.push(d);data.current=d.id;renderDocs();saveNow();$("#title").focus()};
+$("#delDoc").onclick=function(){
+  var d=curDoc();if(!d||!confirm("Delete “"+(d.title||"Untitled")+"” for good?"))return;
+  data.docs=data.docs.filter(function(x){return x!==d});data.current=null;renderDocs();saveNow();
+};
+$("#title").addEventListener("input",function(){var d=curDoc();d.title=this.value;d.updated=Date.now();var o=$("#docSel").selectedOptions[0];if(o)o.textContent=this.value||"Untitled";save()});
+$("#body").addEventListener("input",function(){var d=curDoc();d.body=this.value;d.updated=Date.now();count();save()});
+
+/* Drawing */
+var cv=$("#cv"),ctx=cv.getContext("2d"),PAPER="#fbfaf6";
+var color="#17233a",erase=false,drawing=false,last=null,undoStack=[];
+function paper(){ctx.fillStyle=PAPER;ctx.fillRect(0,0,cv.width,cv.height)}
+paper();
+function pos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+function w(e){var s=+$("#size").value;return(e.pointerType==="pen"&&e.pressure)?s*(0.4+e.pressure*1.2):s}
+function pushUndo(){try{undoStack.push(ctx.getImageData(0,0,cv.width,cv.height));if(undoStack.length>10)undoStack.shift()}catch(e){}}
+function seg(a,b,wd){ctx.strokeStyle=erase?PAPER:color;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=wd;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+cv.addEventListener("pointerdown",function(e){e.preventDefault();cv.setPointerCapture(e.pointerId);pushUndo();drawing=true;last=pos(e);seg(last,last,w(e))});
+cv.addEventListener("pointermove",function(e){if(!drawing)return;e.preventDefault();var p=pos(e);seg(last,p,w(e));last=p});
+["pointerup","pointercancel"].forEach(function(n){cv.addEventListener(n,function(){drawing=false})});
+$("#tools").addEventListener("click",function(e){
+  var s=e.target.closest(".sw");if(!s)return;
+  document.querySelectorAll(".sw").forEach(function(x){x.setAttribute("aria-pressed",x===s)});
+  color=s.dataset.c;erase=false;$("#eraser").setAttribute("aria-pressed","false");
+});
+$("#eraser").onclick=function(){erase=!erase;this.setAttribute("aria-pressed",erase)};
+$("#undo").onclick=function(){var s=undoStack.pop();if(s)ctx.putImageData(s,0,0)};
+$("#clear").onclick=function(){if(confirm("Clear the canvas?")){pushUndo();paper()}};
+
+var dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise(function(res,rej){
+  var r=indexedDB.open("writers_studio",1);
+  r.onupgradeneeded=function(){r.result.createObjectStore("art",{keyPath:"id"})};
+  r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}});return dbp}
+function store(mode){return db().then(function(d){return d.transaction("art",mode).objectStore("art")})}
+function req(r){return new Promise(function(res,rej){r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function artAll(){return store("readonly").then(function(s){return req(s.getAll())}).catch(function(){return[]})}
+function artPut(o){return store("readwrite").then(function(s){return req(s.put(o))})}
+function artDel(id){return store("readwrite").then(function(s){return req(s.delete(id))})}
+$("#saveArt").onclick=function(){
+  artPut({id:uid(),url:cv.toDataURL("image/png"),t:Date.now()}).then(function(){status("Drawing saved");renderGallery()}).catch(function(){status("Could not save drawing")});
+};
+function renderGallery(){
+  artAll().then(function(list){
+    var g=$("#gallery");g.textContent="";
+    list.sort(function(a,b){return b.t-a.t}).forEach(function(a){
+      var f=el("figure"),img=document.createElement("img");img.src=a.url;img.alt="Saved drawing";
+      img.onclick=function(){if(!confirm("Open this drawing on the canvas? Unsaved work will be replaced."))return;
+        var i=new Image();i.onload=function(){pushUndo();ctx.drawImage(i,0,0,cv.width,cv.height)};i.src=a.url};
+      var cap=el("figcaption"),d=el("button","btn ghost small","Download"),x=el("button","btn ghost small","Delete");
+      d.onclick=function(){download(a.url,"drawing-"+a.id+".png")};
+      x.onclick=function(){if(confirm("Delete this drawing for good?"))artDel(a.id).then(renderGallery)};
+      cap.appendChild(d);cap.appendChild(x);f.appendChild(img);f.appendChild(cap);g.appendChild(f)});
+  });
+}
+
+/* Backup */
+$("#export").onclick=function(){
+  artAll().then(function(art){
+    var blob=new Blob([JSON.stringify({app:"writers-studio",v:1,data:data,art:art})],{type:"application/json"});
+    var u=URL.createObjectURL(blob);download(u,"writers-studio-backup-"+new Date().toISOString().slice(0,10)+".json");
+    setTimeout(function(){URL.revokeObjectURL(u)},4000);status("Backup saved to Downloads");
+  });
+};
+$("#importBtn").onclick=function(){$("#importFile").click()};
+$("#importFile").addEventListener("change",function(){
+  var f=this.files[0];if(!f)return;var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var j=JSON.parse(rd.result);if(j.app!=="writers-studio")throw 0;
+      var have={};data.entries.concat(data.docs).forEach(function(x){have[x.id]=1});
+      (j.data.entries||[]).forEach(function(e){if(!have[e.id])data.entries.push(e)});
+      (j.data.docs||[]).forEach(function(d){if(!have[d.id])data.docs.push(d)});
+      saveNow();
+      Promise.all((j.art||[]).map(artPut)).then(function(){renderChips();renderEntries();renderDocs();renderGallery();status("Backup restored")});
+    }catch(e){status("That file is not a Writer’s Studio backup")}
+  };
+  rd.readAsText(f);this.value="";
+});
+
+/* Coach */
+function showModal(t,n,x){$("#mTitle").textContent=t;$("#mNote").textContent=n;$("#aiText").value=x;$("#modal").hidden=false}
+var LESSONS=[
+{t:"Poetry: meter and scansion",b:"Meter is the pattern of stressed and unstressed syllables. Iambic pentameter is five iambs (da-DUM) per line, ten syllables, as in “Shall I compare thee to a summer’s day?” Skilled poets break the pattern on purpose: a reversed first foot or a heavy double stress lands exactly where the meaning needs force. A break with no reason is just clumsiness. Learn to scan before you break.",d:"Scan ten lines of Shakespeare’s sonnets, marking stresses. Write four lines of strict pentameter, then break one foot deliberately and justify it."},
+{t:"Poetry: sound",b:"Alliteration repeats opening consonant sounds, assonance repeats vowel sounds, consonance repeats consonants inside words. Hard sounds (k, t, g) strike; soft sounds (l, m, s) soothe. Sound must serve sense. Ornament without purpose is noise, and overuse reads as parody.",d:"Rewrite one of your lines so its sound enacts its meaning: slow for grief, clipped for panic."},
+{t:"Poetry: image over abstraction",b:"Weak poems name emotions: pain, hope, soul, fire. Strong poems show an object that carries the emotion. The word “sorrow” gives a reader nothing. A mother’s unwashed cup still on the table gives them a great deal. Every abstraction in a draft must become a concrete image or be cut.",d:"Circle every abstract noun in one of your poems. Replace each with something specific a person could photograph."},
+{t:"Poetry: line breaks",b:"A line break is a unit of meaning and a tiny pause. End lines on strong words, never on “the” or “and”. Enjambment pushes the reader forward; an end-stopped line holds them still. Break where the surprise lives.",d:"Break one prose paragraph into lines three different ways. Keep the version that adds meaning."},
+{t:"Poetry: forms and the turn",b:"The Shakespearean sonnet has 14 lines rhyming ABAB CDCD EFEF GG, with a turn (volta) near line 9 or at the couplet. The villanelle has 19 lines and two refrains. An ode addresses and praises its subject. Free verse is not formless: it runs on rhythm, image and line. Pick a form because it fits the pressure of your idea.",d:"Write a sonnet on a theme from your anthology with a real turn at line 9."},
+{t:"Shakespeare: what to steal",b:"Study three things. First, the soliloquy as a mind changing in real time: each turn is a new thought, not a restatement. Second, antithesis and paradox (“such sweet sorrow”) for compression. Third, wordplay that carries double meanings. Verse often marks nobles and prose marks comic or low scenes, and the verse loosens when a character loses control.",d:"Take one soliloquy, mark every point where the thought turns, and paraphrase each turn in one line."},
+{t:"Worldbuilding: Tolkien’s depth",b:"Tolkien built languages first, then histories, then stories. His depth comes from hints of a deeper past: songs, ruins, names that point beyond the page. The reader feels the world existed before the plot arrived. Write the history and the naming logic first, and let the book show only the tip.",d:"Write a one-page history of your world’s oldest ruin: who built it, why it fell, what survives of it in songs."},
+{t:"Worldbuilding: Jordan’s systems",b:"Jordan’s strength is system: magic with rules, costs and limits; cultures with distinct customs, dress, manners and proverbs; ages that cycle and prophecy that bends. Each culture reacts to the same event differently. The trap is padding and repetitive description. Make your magic cost something, and make every culture believe something the others find strange.",d:"Define your magic’s source, cost, limit and who is forbidden it. Then write two cultures’ opposing views of it."},
+{t:"Monster design",b:"A real beast has an ecology (habitat, diet, predators), a source of fear (the instinct it exploits: darkness, swarms, mimicry, the unseen), a weakness, and a place in myth (what villagers tell children about it). A monster that is only big and toothed is decoration.",d:"Design one beast with all four, then write the warning a grandmother gives children about the river it lives in."},
+{t:"Pacing: the commercial epic",b:"Commercial epic fantasy, Morgan Rice’s books included, runs on momentum: short chapters, a hook at every chapter end, a young hero with a hidden destiny, constant escalation. Study how that keeps pages turning. Also study what the form often skips: slow interior life, moral ambiguity, dense prose. Take the momentum without letting plot outrun character.",d:"Write three chapter endings, each ending on a question, a reversal or a revealed secret. Check that each is earned by its scene."},
+{t:"Speech and debate",b:"Aristotle’s three appeals: ethos (why trust you), pathos (why care), logos (why it is true). Open with a claim or an image, never an apology. Use triads, contrast and repetition, as Lincoln, Douglass, Churchill and Mandela did. In debate: claim, reason, evidence, impact. In rebuttal, answer the strongest version of the other side, not the weakest.",d:"Argue a position you dislike for two minutes and record it on your tablet. Count your filler words and rewrite your opening."},
+{t:"Revision",b:"A first draft is raw material. Cut in this order: clichés, filler words, adverbs, repeats, abstractions. Read it aloud. Every line must add image, sound, meaning or information. If you cannot say what a line does, delete it.",d:"Cut one finished poem by 25 percent without losing its meaning."}
+];
+function showLesson(i){var L=LESSONS[i],b=$("#lesson");b.textContent="";b.appendChild(el("h2",null,L.t));b.appendChild(el("p",null,L.b));var p=el("p");p.appendChild(el("b",null,"Drill: "));p.appendChild(document.createTextNode(L.d));b.appendChild(p)}
+var CLICHES=["heart pounded","heart raced","blood ran cold","time stood still","deafening silence","tears streamed","shiver down","dark and stormy","fire in his eyes","fire in her eyes","heart of gold","at the end of the day","piercing blue","eyes sparkled","a sea of","like a moth to a flame","burning desire","cold as ice","light at the end","heart skipped a beat","chill ran down","let out a breath"];
+var FILLER=["very","really","just","suddenly","quite","somehow","seemed","felt","rather","literally","actually"];
+var ABSTRACT=["love","pain","hope","soul","heart","fate","darkness","freedom","truth","dream","dreams","fire","sorrow","shadow","shadows","destiny","light","broken","lost"];
+var STOP="there their about would could should which where these those because through before after again being other while still every never always";
+function syl(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,"").replace(/^y/,"");var m=w.match(/[aeiouy]{1,2}/g);return m?m.length:1}
+function sum(a){return a.reduce(function(x,y){return x+y},0)}
+function analyze(text,kind){
+  var R=[],add=function(h,m,info){R.push({h:h,m:m,info:info})};
+  var low=text.toLowerCase(),words=low.match(/[a-z’']+/g)||[],n=words.length;
+  if(n<15)return[{h:"Too short",m:"Under 15 words gives nothing to judge. Write more, then come back."}];
+  var cl=CLICHES.filter(function(c){return low.indexOf(c)>-1});
+  if(cl.length)add("Clichés ("+cl.length+")","Dead phrases: “"+cl.join("”, “")+"”. Readers have seen these a thousand times. Replace each with a detail only you would notice.");
+  var fl={};words.forEach(function(w){if(FILLER.indexOf(w)>-1)fl[w]=(fl[w]||0)+1});
+  var fk=Object.keys(fl),ft=sum(fk.map(function(k){return fl[k]}));
+  if(ft>=3)add("Filler words ("+ft+")",fk.map(function(k){return k+" ×"+fl[k]}).join(", ")+". These soften your writing. Cut them and see what survives.");
+  var ly=words.filter(function(w){return w.length>4&&/ly$/.test(w)&&["family","only","early","lonely","reply","belly"].indexOf(w)<0});
+  if(ly.length>=3&&ly.length>n/50)add("Adverbs ("+ly.length+")","Found: "+ly.slice(0,8).join(", ")+". An adverb usually props up a weak verb. Choose the stronger verb.");
+  var cnt={};words.forEach(function(w){if(w.length>4&&(" "+STOP+" ").indexOf(" "+w+" ")<0)cnt[w]=(cnt[w]||0)+1});
+  var rep=Object.keys(cnt).filter(function(k){return cnt[k]>=4}).sort(function(a,b){return cnt[b]-cnt[a]}).slice(0,5);
+  if(rep.length)add("Repetition",rep.map(function(k){return k+" ×"+cnt[k]}).join(", ")+". Repeat only on purpose. Otherwise your vocabulary or your idea has run dry.");
+  if(kind==="Poem"){
+    var lines=text.split("\n").map(function(l){return l.trim()}).filter(Boolean);
+    var sy=lines.map(function(l){return sum((l.match(/[A-Za-z’']+/g)||[]).map(syl))});
+    var mn=Math.min.apply(null,sy),mx=Math.max.apply(null,sy),avg=sum(sy)/sy.length;
+    if(lines.length>=4&&mx-mn>avg*0.7)add("Uneven lines","Lines run from about "+mn+" to "+mx+" syllables. If that is deliberate, every long line must earn its length. If not, that is drift, not rhythm.");
+    var weak=lines.filter(function(l){var w=(l.replace(/[^A-Za-z’' ]+$/,"").split(/\s+/).pop()||"").toLowerCase();return["the","a","an","and","of","to","in","but","or","with","my","your"].indexOf(w)>-1});
+    if(weak.length)add("Weak line endings ("+weak.length+")","These end on a throwaway word, wasting the strongest position in the line: “"+weak.slice(0,2).join(" / ")+"”.");
+    var ab=words.filter(function(w){return ABSTRACT.indexOf(w)>-1});
+    if(ab.length>=3)add("Abstraction without image ("+ab.length+")","Found: "+ab.slice(0,8).join(", ")+". Naming a feeling does not evoke it. Replace with something a reader can see, hear or touch.");
+    if(lines.length<=20){
+      var map={},sc="",next=65;
+      lines.forEach(function(l){var e=((l.match(/[A-Za-z]+/g)||[""]).pop()||"").toLowerCase().slice(-2),k=null;
+        for(var m in map){if(map[m]===e){k=m;break}}
+        if(!k){k=next<91?String.fromCharCode(next++):"X";map[k]=e}sc+=k});
+      add("Rhyme pattern (approximate)","Line endings suggest: "+sc+". If you meant a pattern and this looks random, fix it. If this is free verse, ignore it.",true);
+    }
+  }else{
+    var sents=(text.match(/[^.!?\n]+[.!?]*/g)||[]).filter(function(s){return s.trim().split(/\s+/).length>1});
+    var lens=sents.map(function(s){return s.trim().split(/\s+/).length});
+    if(sents.length>=5){
+      var a2=sum(lens)/lens.length,sd=Math.sqrt(sum(lens.map(function(l){return(l-a2)*(l-a2)}))/lens.length);
+      if(sd<4)add("Monotone rhythm","Sentence lengths barely vary (average "+a2.toFixed(0)+" words). Mix long, winding sentences with short ones. Rhythm is how prose and speeches carry emotion.");
+      if(a2>28)add("Bloated sentences","Average "+a2.toFixed(0)+" words per sentence. Split them.");
+    }
+    var pv=text.match(/\b(?:was|were|been|being|is|are|be)\s+\w+(?:ed|en)\b/gi)||[];
+    if(pv.length>=3)add("Passive voice ("+pv.length+")","For example “"+pv[0]+"”. Say who did what. Passive hides the actor and drains energy.");
+    var fs={};sents.forEach(function(s){var f=s.trim().split(/\s+/)[0].toLowerCase();fs[f]=(fs[f]||0)+1});
+    var top=Object.keys(fs).sort(function(a,b){return fs[b]-fs[a]})[0];
+    if(sents.length>=6&&fs[top]>=4)add("Repeated openers","“"+top+"” starts "+fs[top]+" sentences. In a speech that can be anaphora if deliberate. In prose it is a tic.");
+    if(kind==="Speech"){
+      if(!/\?/.test(text))add("No questions","Strong speakers pull the audience in with questions. You asked none.");
+      if(/^\s*(so,?\s|um|today,? i (want|would like) to|good (morning|afternoon|evening),? everyone)/i.test(text))add("Weak opening","Open with a claim, a story or an image, not a greeting or an announcement.");
+      var you=(low.match(/\b(you|we|us|our|your)\b/g)||[]).length;
+      if(you<n/50)add("Audience absent","You almost never address the audience (you, we, our). A speech is a conversation, not an essay read aloud.");
+    }
+  }
+  return R;
+}
+function renderReport(R){
+  var box=$("#report");box.textContent="";
+  var probs=R.filter(function(r){return!r.info}).length;
+  var v=el("p",null,probs?probs+(probs>1?" problems":" problem")+" found. Fix these before anyone else reads it.":"No surface problems found. That proves only that the surface is clean. Depth, originality and voice need a real critique: send it to your AI coach.");
+  v.style.font="600 1.1rem var(--serif)";box.appendChild(v);
+  R.forEach(function(r){
+    var d=el("div"),p=el("p",null,r.m);p.style.margin="2px 0 0";
+    d.style.cssText="border-left:6px solid "+(r.info?"var(--line)":"var(--flame)")+";padding:6px 12px;margin:10px 0";
+    d.appendChild(el("b",null,r.h));d.appendChild(p);box.appendChild(d)});
+  var f=el("p",null,"This check is rule-based and catches surface problems only. It cannot judge meaning, originality or voice.");f.className="meta";box.appendChild(f);
+}
+function worldText(){
+  var out="MY WORLD\n";
+  TYPES.forEach(function(t){var it=data.entries.filter(function(e){return e.type===t});if(!it.length)return;
+    out+="\n== "+t+"s ==\n";it.forEach(function(e){out+="\n"+(e.name||"Unnamed")+"\n"+e.notes.trim()+"\n"})});
+  return out;
+}
+var COACH="You are my writing, speech and debate coach. Be strict and blunt. Do not flatter me. Praise only what is demonstrably excellent, and say exactly why in one line. Your job is to make me better, not to make me feel better. Be strict about the work and never contemptuous of me.\n\nWhen I submit work, respond in this order:\n1. Verdict: one honest sentence on its real level.\n2. The three worst problems, ranked by severity, each with the exact line quoted, why it fails, and a concrete fix.\n3. Line-by-line notes on clichés, abstractions, weak verbs, filler, rhythm and sound.\n4. Rewrite only the single weakest line as a demonstration, then make me rewrite the rest myself.\n5. One drill for next time.\n\nJudge against: poetry craft (meter, sound, image, line breaks, form, the turn); Shakespeare’s compression and verbal energy; Tolkien’s historical depth; Robert Jordan’s systems and cultures; pacing and chapter hooks in commercial epic fantasy such as Morgan Rice’s; monster design (ecology, fear, weakness, myth); and classical rhetoric from great speakers (ethos, pathos, logos, structure).\n\nTeach technique. Do not reproduce long passages of copyrighted books. Protect my originality: never push me to imitate an author, point out where I sound derivative, and make me find my own voice. Keep my world consistent and flag contradictions. Ask for missing context when you need it. Teach me; do not write my book for me.\n\n";
+var sel=$("#lessonSel");
+LESSONS.forEach(function(L,i){var o=document.createElement("option");o.value=i;o.textContent=L.t;sel.appendChild(o)});
+sel.onchange=function(){showLesson(+this.value)};showLesson(0);
+$("#coachMode").addEventListener("click",function(e){
+  var b=e.target.closest(".chip");if(!b)return;
+  document.querySelectorAll("#coachMode .chip").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
+  $("#learn").hidden=b.dataset.m!=="learn";$("#critique").hidden=b.dataset.m!=="critique";
+});
+$("#cRun").onclick=function(){var t=$("#cText").value;if(!t.trim()){status("Add some work first");return}renderReport(analyze(t,$("#cKind").value))};
+$("#cPick").onclick=function(){var d=curDoc();if(d)$("#cText").value=d.body};
+$("#cAI").onclick=function(){var t=$("#cText").value;if(!t.trim()){status("Add some work first");return}
+  showModal("Critique request","Paste this into your AI. It already contains the coach rules and your world.",COACH+worldText()+"\nCRITIQUE REQUEST\nKind: "+$("#cKind").value+"\nApply the rules above with no mercy. My work:\n\n"+t)};
+$("#coachPrompt").onclick=function(){showModal("Coach instructions","Paste this at the start of a chat with any AI. It sets the coach’s rules and loads your world.",COACH+worldText())};
+
+/* Voice */
+var VT=["Should schools ban phones?","Is art worth more to a society than science?","Should poetry be a required subject?","Is it ever right to break an unjust law?","Is social media a net harm to young people?","Should university education be free?","Does technology make us less creative?","Is tradition a cage or a foundation?","Does fame corrupt?","Should every student learn a trade?"];
+var micStream=null,rec=null,chunks=[],tick=null,tuneTimer=null,actx=null;
+function stopMic(){
+  if(rec&&rec.state!=="inactive"){try{rec.stop()}catch(e){}}
+  if(micStream){micStream.getTracks().forEach(function(t){t.stop()});micStream=null}
+  clearInterval(tick);clearInterval(tuneTimer);tick=null;tuneTimer=null;
+  if(actx){try{actx.close()}catch(e){}actx=null}
+  $("#recBtn").textContent="Start recording";$("#tuneBtn").textContent="Start tuner";
+}
+function micFail(){status("Microphone blocked. Allow it in Chrome’s site settings.")}
+$("#newTopic").onclick=function(){
+  var t=VT[Math.floor(Math.random()*VT.length)],s=Math.random()<0.5?"for":"against";
+  $("#topic").textContent=t+" You argue "+s+" it.";
+};
+$("#recBtn").onclick=function(){
+  if(rec&&rec.state==="recording"){stopMic();return}
+  stopMic();
+  if(!navigator.mediaDevices||!window.MediaRecorder){status("Recording is not supported here");return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+    micStream=s;chunks=[];rec=new MediaRecorder(s);
+    rec.ondataavailable=function(e){chunks.push(e.data)};
+    rec.onstop=function(){
+      var b=new Blob(chunks,{type:rec.mimeType||"audio/webm"}),u=URL.createObjectURL(b);
+      $("#player").src=u;$("#player").hidden=false;$("#dl").hidden=false;
+      $("#dl").onclick=function(){download(u,"speech-"+Date.now()+".webm")};
+    };
+    rec.start();$("#recBtn").textContent="Stop recording";
+    var left=120;$("#clock").textContent="2:00";
+    tick=setInterval(function(){left--;$("#clock").textContent=Math.floor(Math.max(left,0)/60)+":"+("0"+Math.max(left,0)%60).slice(-2);if(left<=0)stopMic()},1000);
+  }).catch(micFail);
+};
+function pitch(b,sr){
+  var n=b.length,e=0,i,l;
+  for(i=0;i<n;i++)e+=b[i]*b[i];
+  if(Math.sqrt(e/n)<0.01)return -1;
+  var lo=Math.floor(sr/1000),hi=Math.min(Math.floor(sr/70),n>>1),c=[];
+  for(l=0;l<hi;l++){var s=0;for(i=0;i<n-l;i++)s+=b[i]*b[i+l];c.push(s)}
+  var d=0;while(d<hi-1&&c[d]>c[d+1])d++;
+  var best=-1,bv=0;
+  for(l=Math.max(d,lo);l<hi;l++){if(c[l]>bv){bv=c[l];best=l}}
+  if(best<1||bv<0.3*c[0])return -1;
+  return sr/best;
+}
+var NOTES=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+function showPitch(f){
+  if(f<0){$("#note").textContent="–";$("#tuneMsg").textContent="Listening. Sing or hum one steady note.";$("#needle").style.left="50%";return}
+  var m=69+12*Math.log(f/440)/Math.LN2,r=Math.round(m),cents=Math.round((m-r)*100);
+  $("#note").textContent=NOTES[((r%12)+12)%12]+(Math.floor(r/12)-1);
+  $("#needle").style.left=(50+cents)+"%";
+  $("#tuneMsg").textContent=Math.abs(cents)<=10?"On pitch ("+cents+" cents)":cents>0?"Sharp by "+cents+" cents. Ease it down.":"Flat by "+(-cents)+" cents. Lift it up.";
+}
+$("#tuneBtn").onclick=function(){
+  if(tuneTimer){stopMic();return}
+  stopMic();
+  if(!navigator.mediaDevices){status("Microphone is not supported here");return}
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}}).then(function(s){
+    micStream=s;actx=new(window.AudioContext||window.webkitAudioContext)();
+    var src=actx.createMediaStreamSource(s),an=actx.createAnalyser(),buf=new Float32Array(2048);
+    an.fftSize=2048;src.connect(an);$("#tuneBtn").textContent="Stop tuner";
+    tuneTimer=setInterval(function(){an.getFloatTimeDomainData(buf);showPitch(pitch(buf,actx.sampleRate))},120);
+  }).catch(micFail);
+};
+
+/* Start */
+load();renderChips();renderEntries();renderDocs();
+window.addEventListener("pagehide",function(){clearTimeout(saveTimer);try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}});
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
